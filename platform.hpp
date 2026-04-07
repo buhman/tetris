@@ -5,6 +5,10 @@
 #elif __linux__
 #define VK_USE_PLATFORM_XLIB_KHR
 #define GLFW_EXPOSE_NATIVE_X11
+#define VK_USE_PLATFORM_WAYLAND_KHR
+#define GLFW_EXPOSE_NATIVE_WAYLAND
+#else
+#error "unknown platform"
 #endif
 
 #if defined _WIN32

@@ -23,7 +23,6 @@
 #include <glm/glm.hpp>
 #include <glm/ext/matrix_projection.hpp>
 #include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtx/string_cast.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
 #include "game.hpp"
@@ -264,7 +263,8 @@ void createInstance() {
   #if defined _WIN32
   instanceExtensions[1] = "VK_KHR_win32_surface";
   #elif defined __linux__
-  instanceExtensions[1] = "VK_KHR_xlib_surface";
+  //instanceExtensions[1] = "VK_KHR_xlib_surface";
+  instanceExtensions[1] = "VK_KHR_wayland_surface";
   #endif
 
   /*
@@ -370,15 +370,25 @@ void createSurface() {
     throw std::runtime_error("failed to create window surface!");
   }
 #elif defined __linux__
-  VkXlibSurfaceCreateInfoKHR createInfo{};
-  createInfo.sType = VK_STRUCTURE_TYPE_XLIB_SURFACE_CREATE_INFO_KHR;
-  createInfo.dpy = glfwGetX11Display();
-  createInfo.window = glfwGetX11Window(window);
-
-
-  if (vkCreateXlibSurfaceKHR(instance, &createInfo, nullptr, &surface) != VK_SUCCESS) {
-    throw std::runtime_error("failed to create window surface!");
+  {
+    VkWaylandSurfaceCreateInfoKHR createInfo{};
+    createInfo.sType = VK_STRUCTURE_TYPE_WAYLAND_SURFACE_CREATE_INFO_KHR;
+    createInfo.display = glfwGetWaylandDisplay();
+    createInfo.surface = glfwGetWaylandWindow(window);
+    if (vkCreateWaylandSurfaceKHR(instance, &createInfo, nullptr, &surface) == VK_SUCCESS) {
+      return;
+    }
   }
+  {
+    VkXlibSurfaceCreateInfoKHR createInfo{};
+    createInfo.sType = VK_STRUCTURE_TYPE_XLIB_SURFACE_CREATE_INFO_KHR;
+    createInfo.dpy = glfwGetX11Display();
+    createInfo.window = glfwGetX11Window(window);
+    if (vkCreateXlibSurfaceKHR(instance, &createInfo, nullptr, &surface) == VK_SUCCESS) {
+      return;
+    }
+  }
+  throw std::runtime_error("failed to create window surface!");
 #endif
 }
 
@@ -471,7 +481,13 @@ VkExtent2D pickExtent() {
   if (surfaceCapabilities.currentExtent.width != UINT32_MAX) {
     return surfaceCapabilities.currentExtent;
   } else {
-    throw std::runtime_error("not implemented");
+    int width;
+    int height;
+    glfwGetWindowSize(window, &width, &height);
+    return VkExtent2D{
+      .width = (uint32_t)width,
+      .height = (uint32_t)height,
+    };
   }
 }
 
